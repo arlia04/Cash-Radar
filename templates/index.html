@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Financial Warning System</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; margin: 0; padding: 0; }
+        .navbar { background-color: #3730a3; color: white; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .navbar h1 { margin: 0; font-size: 20px; }
+        .navbar span { font-size: 13px; color: #c7d2fe; }
+        .container { max-width: 1100px; margin: 24px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+        .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+        .card h2 { margin-top: 0; font-size: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-top: 14px; color: #334155; }
+        input[type="text"], input[type="number"], input[type="file"] { width: 100%; padding: 9px 12px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
+        .divider { border-top: 1px solid #e2e8f0; margin-top: 16px; padding-top: 4px; }
+        button { width: 100%; background-color: #4f46e5; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 20px; cursor: pointer; }
+        button:hover { background-color: #4338ca; }
+        
+        /* Banner Peringatan */
+        .banner { padding: 18px; border-radius: 10px; border-left: 6px solid; margin-bottom: 20px; }
+        .AMAN { background-color: #ecfdf5; border-color: #10b981; color: #065f46; }
+        .WASPADA { background-color: #fffbeb; border-color: #f59e0b; color: #92400e; }
+        .BAHAYA { background-color: #fef2f2; border-color: #ef4444; color: #991b1b; }
+        .banner-title { font-weight: 700; font-size: 13px; text-transform: uppercase; }
+        .banner-msg { margin: 6px 0 0 0; font-size: 15px; font-weight: 600; }
+
+        /* Kartu Ringkasan */
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 18px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .stat-label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin: 0; }
+        .stat-val { font-size: 18px; font-weight: 700; margin: 6px 0 0 0; }
+        .green { color: #059669; } .red { color: #e11d48; } .indigo { color: #4338ca; }
+
+        /* Grafik Batang Sederhana & Tabel */
+        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .bar-group { margin-top: 14px; }
+        .bar-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        .bar-bg { background: #e2e8f0; height: 14px; border-radius: 7px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 7px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th { background: #f8fafc; text-align: left; padding: 8px; border-bottom: 1px solid #cbd5e1; color: #475569; }
+        td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .badge-masuk { background: #d1fae5; color: #065f46; }
+        .badge-keluar { background: #ffe4e6; color: #9f1239; }
+        .empty-state { background: white; padding: 50px 20px; border-radius: 12px; border: 2px dashed #cbd5e1; text-align: center; color: #64748b; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h1>FinGuard EWS</h1>
+        <span>Financial Early Warning System - Prototype TA</span>
+    </div>
+
+    <div class="container">
+        <!-- Panel Input Kiri -->
+        <div class="card">
+            <h2>Parameter & Data Keuangan</h2>
+            <form method="POST" enctype="multipart/form-data">
+                <label>Nama Akun / Workspace</label>
+                <input type="text" name="nama_akun" placeholder="Contoh: Pribadi / Toko Kopi" required>
+
+                <label>Batas Minimal Saldo Aman (Rp)</label>
+                <input type="number" name="batas_aman" placeholder="Contoh: 5000000" required>
+
+                <div class="divider">
+                    <label style="color: #4338ca;">Opsi 1: Upload File Mutasi (.CSV)</label>
+                    <input type="file" name="file_csv" accept=".csv">
+                </div>
+
+                <div class="divider">
+                    <label>Opsi 2: Input Manual</label>
+                    <input type="number" name="saldo_manual" placeholder="Pemasukan / Saldo Awal (Rp)">
+                    <input type="number" name="keluar_manual" placeholder="Pengeluaran Baru (Rp)">
+                </div>
+
+                <button type="submit">Analisis & Cek Peringatan</button>
+            </form>
+        </div>
+
+        <!-- Panel Hasil Kanan -->
+        <div>
+            {% if hasil %}
+                <div class="banner {{ hasil.status }}">
+                    <div class="banner-title">STATUS: {{ hasil.status }} | AKUN: {{ hasil.akun }}</div>
+                    <p class="banner-msg">{{ hasil.pesan }}</p>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="stat-box">
+                        <p class="stat-label">Total Pemasukan</p>
+                        <p class="stat-val green">Rp{{ "{:,}".format(hasil.masuk) }}</p>
+                    </div>
+                    <div class="stat-box">
+                        <p class="stat-label">Total Pengeluaran</p>
+                        <p class="stat-val red">Rp{{ "{:,}".format(hasil.keluar) }}</p>
+                    </div>
+                    <div class="stat-box">
+                        <p class="stat-label">Sisa Saldo Akhir</p>
+                        <p class="stat-val indigo">Rp{{ "{:,}".format(hasil.saldo) }}</p>
+                    </div>
+                </div>
+
+                <div class="bottom-grid">
+                    <!-- Grafik Perbandingan Visual -->
+                    <div class="card">
+                        <h2>Perbandingan Arus Kas</h2>
+                        {% set max_val = [hasil.masuk, hasil.keluar, 1]|max %}
+                        <div class="bar-group">
+                            <div class="bar-label"><span>Pemasukan</span><span>Rp{{ "{:,}".format(hasil.masuk) }}</span></div>
+                            <div class="bar-bg"><div class="bar-fill" style="width: {{ (hasil.masuk / max_val * 100)|round }}%; background: #10b981;"></div></div>
+                        </div>
+                        <div class="bar-group">
+                            <div class="bar-label"><span>Pengeluaran</span><span>Rp{{ "{:,}".format(hasil.keluar) }}</span></div>
+                            <div class="bar-bg"><div class="bar-fill" style="width: {{ (hasil.keluar / max_val * 100)|round }}%; background: #f43f5e;"></div></div>
+                        </div>
+                        <div class="bar-group">
+                            <div class="bar-label"><span>Sisa Saldo</span><span>Rp{{ "{:,}".format(hasil.saldo if hasil.saldo > 0 else 0) }}</span></div>
+                            <div class="bar-bg"><div class="bar-fill" style="width: {{ ((hasil.saldo if hasil.saldo > 0 else 0) / max_val * 100)|round }}%; background: #4f46e5;"></div></div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rincian Mutasi -->
+                    <div class="card">
+                        <h2>Rincian Transaksi Terbaca</h2>
+                        <table>
+                            <thead>
+                                <tr><th>Keterangan</th><th>Tipe</th><th style="text-align:right;">Nominal</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for item in hasil.transaksi %}
+                                <tr>
+                                    <td>{{ item.keterangan }}</td>
+                                    <td><span class="badge badge-{{ item.tipe }}">{{ item.tipe }}</span></td>
+                                    <td style="text-align:right; font-weight:600;">Rp{{ "{:,}".format(item.nominal) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h3>Belum Ada Data Dianalisis</h3>
+                    <p>Isi parameter akun di sebelah kiri, lalu unggah file mutasi (.CSV) atau isi nominal manual untuk melihat status peringatan dini dan grafik keuangan.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+</html>
