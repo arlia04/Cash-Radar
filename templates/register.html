@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Daftar Akun - FinGuard EWS</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f1f5f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .auth-card { background: white; padding: 36px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 420px; border: 1px solid #e2e8f0; }
+        .logo { text-align: center; color: #3730a3; font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+        .subtitle { text-align: center; color: #64748b; font-size: 13px; margin-bottom: 20px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-top: 12px; }
+        input, select { width: 100%; padding: 10px 12px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+        button { width: 100%; background: #4f46e5; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 22px; cursor: pointer; }
+        button:hover { background: #4338ca; }
+        .link-text { text-align: center; font-size: 13px; margin-top: 18px; color: #475569; }
+        .link-text a { color: #4f46e5; font-weight: 600; text-decoration: none; }
+        .error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 10px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="logo">Daftar FinGuard EWS</div>
+        <div class="subtitle">Buat akun pribadi atau bisnis Anda dalam 1 menit</div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="error">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+            <label>Nama Lengkap / Nama Usaha</label>
+            <input type="text" name="nama" placeholder="Contoh: Aurelia / Toko Kopi" required>
+
+            <label>Alamat Email</label>
+            <input type="email" name="email" placeholder="nama@email.com" required>
+
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Minimal 6 karakter" required>
+
+            <label>Kategori Penggunaan</label>
+            <select name="mode_akun">
+                <option value="Pribadi">Keuangan Pribadi</option>
+                <option value="Bisnis / UMKM">Keuangan Bisnis / UMKM</option>
+            </select>
+
+            <label>Target Batas Minimal Saldo Aman (Rp)</label>
+            <input type="number" name="batas_aman" value="5000000" required>
+
+            <button type="submit">Buat Akun Sekarang</button>
+        </form>
+
+        <div class="link-text">
+            Sudah punya akun? <a href="/login">Masuk di sini</a>
+        </div>
+    </div>
+</body>
+</html>
