@@ -8,8 +8,8 @@ app = Flask(__name__)
 app.secret_key = "kunci_rahasia_cashradar_2026"
 DB_NAME = "keuangan.db"
 
-EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "emailanda@gmail.com")
-SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "16digitapppassword")
+EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")
+SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
 
 def kirim_email_peringatan(email_tujuan, nama_user, status, sisa_saldo, batas_aman, runway_hari):
     if "emailanda@gmail.com" in EMAIL_PENGIRIM:
