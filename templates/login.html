@@ -2,48 +2,145 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Masuk - FinGuard EWS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk - Cash Radar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background: #f1f5f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-        .auth-card { background: white; padding: 36px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 400px; border: 1px solid #e2e8f0; }
-        .logo { text-align: center; color: #3730a3; font-size: 24px; font-weight: 800; margin-bottom: 4px; }
-        .subtitle { text-align: center; color: #64748b; font-size: 13px; margin-bottom: 24px; }
-        label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-top: 14px; }
-        input { width: 100%; padding: 10px 12px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-        button { width: 100%; background: #4f46e5; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 22px; cursor: pointer; }
-        button:hover { background: #4338ca; }
-        .link-text { text-align: center; font-size: 13px; margin-top: 18px; color: #475569; }
-        .link-text a { color: #4f46e5; font-weight: 600; text-decoration: none; }
-        .alert { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
-        .error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-        .success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.04) 0%, rgba(37, 99, 235, 0.04) 18%, transparent 18.2%),
+                radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.04) 0%, rgba(37, 99, 235, 0.04) 32%, transparent 32.2%),
+                radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.03) 0%, rgba(37, 99, 235, 0.03) 48%, transparent 48.2%),
+                radial-gradient(circle at 12% 88%, rgba(37, 99, 235, 0.06) 0%, rgba(37, 99, 235, 0.06) 16%, transparent 16.3%),
+                radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.06) 0%, rgba(16, 185, 129, 0.06) 20%, transparent 20.3%);
+        }
     </style>
 </head>
-<body>
-    <div class="auth-card">
-        <div class="logo">FinGuard EWS</div>
-        <div class="subtitle">Masuk ke Sistem Peringatan Dini Keuangan</div>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6">
 
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-100 p-7 sm:p-9">
+        <!-- Logo Cash Radar -->
+        <div class="flex flex-col items-center text-center mb-6">
+            <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-600 to-emerald-400 p-0.5 shadow-sm">
+                    <div class="w-full h-full bg-white rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9" class="text-blue-200" />
+                            <circle cx="12" cy="12" r="5" class="text-emerald-400" />
+                            <path d="M12 12L18.5 5.5" stroke-linecap="round" class="text-blue-600" />
+                            <text x="9.5" y="15" font-size="8" font-weight="bold" fill="#2563eb" stroke="none">$</text>
+                        </svg>
+                    </div>
+                </div>
+                <div class="text-left">
+                    <div class="text-2xl font-extrabold tracking-tight leading-none">
+                        <span class="text-slate-900">Cash</span> <span class="text-blue-600">Radar</span>
+                    </div>
+                    <p class="text-[9px] font-bold tracking-widest text-slate-400 uppercase mt-1">Financial Monitoring System</p>
+                </div>
+            </div>
+
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-5">Masuk ke Akun Anda</h1>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs">Pantau dan kelola arus kas serta kondisi keuangan Anda secara real-time</p>
+        </div>
+
+        <!-- Notifikasi Error / Sukses -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
-                <div class="alert {{ category }}">{{ message }}</div>
+                <div class="mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium border
+                    {% if category == 'success' %} bg-emerald-50 border-emerald-200 text-emerald-800
+                    {% else %} bg-rose-50 border-rose-200 text-rose-800 {% endif %}">
+                    {{ message }}
+                </div>
             {% endfor %}
         {% endwith %}
 
-        <form method="POST">
-            <label>Alamat Email</label>
-            <input type="email" name="email" placeholder="nama@email.com" required>
+        <!-- Form Login -->
+        <form method="POST" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email atau Username</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </span>
+                    <input type="email" name="email" placeholder="contoh@email.com" required
+                        class="w-full pl-10 pr-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
 
-            <label>Password</label>
-            <input type="password" name="password" placeholder="Masukkan password" required>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </span>
+                    <input type="password" id="passwordInput" name="password" placeholder="••••••••" required
+                        class="w-full pl-10 pr-10 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                </div>
+            </div>
 
-            <button type="submit">Masuk ke Beranda</button>
+            <div class="flex items-center justify-between text-xs">
+                <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer">
+                    <input type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                    <span>Ingat saya</span>
+                </label>
+                <a href="#" onclick="showInfoBox('Silakan hubungi administrator atau daftar akun baru jika lupa kata sandi.')" class="font-semibold text-blue-600 hover:underline">Lupa kata sandi?</a>
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-md shadow-blue-600/20 transition">
+                Masuk
+            </button>
         </form>
 
-        <div class="link-text">
-            Belum punya akun? <a href="/register">Daftar Sekarang</a>
+        <!-- Pembatas Sosial -->
+        <div class="relative my-5">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+            <div class="relative flex justify-center text-xs"><span class="px-3 bg-white text-slate-400">atau masuk dengan</span></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="showInfoBox('Login cepat Google akan tersedia pada versi produksi. Silakan gunakan Email & Kata Sandi.')"
+                class="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                <span class="font-extrabold text-blue-600">G</span> Google
+            </button>
+            <button type="button" onclick="showInfoBox('Login cepat Apple ID akan tersedia pada versi produksi. Silakan gunakan Email & Kata Sandi.')"
+                class="flex items-center justify-center gap-2 py-2 px-3 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+                Apple
+            </button>
+        </div>
+
+        <p class="text-center text-xs text-slate-600 mt-6">
+            Belum punya akun? <a href="/register" class="font-bold text-blue-600 hover:underline">Daftar sekarang</a>
+        </p>
+    </div>
+
+    <!-- Modal Pesan Pengganti Alert -->
+    <div id="infoModal" class="hidden fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-5 max-w-xs w-full text-center shadow-xl">
+            <p id="infoText" class="text-xs text-slate-700 leading-relaxed"></p>
+            <button type="button" onclick="document.getElementById('infoModal').classList.add('hidden')"
+                class="mt-4 w-full bg-blue-600 text-white text-xs font-semibold py-2 rounded-xl">Mengerti</button>
         </div>
     </div>
+
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('passwordInput');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+        function showInfoBox(msg) {
+            document.getElementById('infoText').innerText = msg;
+            document.getElementById('infoModal').classList.remove('hidden');
+        }
+    </script>
 </body>
 </html>
+
+
