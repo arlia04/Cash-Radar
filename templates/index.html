@@ -1,172 +1,401 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <title>Beranda - FinGuard EWS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Radar - Dashboard Keuangan & Prediksi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: #f1f5f9; color: #1e293b; margin: 0; padding: 0; }
-        .navbar { background-color: #3730a3; color: white; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
-        .navbar h1 { margin: 0; font-size: 20px; }
-        .user-nav { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-        .btn-logout { background: rgba(255,255,255,0.15); color: white; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; }
-        .btn-logout:hover { background: #e11d48; }
-        .container { max-width: 1100px; margin: 24px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
-        .card { background: white; padding: 22px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin-bottom: 20px; }
-        .card h2 { margin-top: 0; font-size: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
-        label { display: block; font-size: 12px; font-weight: 600; margin-top: 12px; color: #334155; }
-        input[type="text"], input[type="number"], input[type="file"], select { width: 100%; padding: 8px 10px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
-        .divider { border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 4px; }
-        button { width: 100%; background-color: #4f46e5; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; margin-top: 16px; cursor: pointer; }
-        button:hover { background-color: #4338ca; }
-        .btn-sec { background-color: #e2e8f0; color: #1e293b; margin-top: 10px; }
-        .btn-sec:hover { background-color: #cbd5e1; }
-        .btn-reset { background-color: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; margin-top: 10px; }
-        .banner { padding: 18px; border-radius: 10px; border-left: 6px solid; margin-bottom: 20px; }
-        .AMAN { background-color: #ecfdf5; border-color: #10b981; color: #065f46; }
-        .WASPADA { background-color: #fffbeb; border-color: #f59e0b; color: #92400e; }
-        .BAHAYA { background-color: #fef2f2; border-color: #ef4444; color: #991b1b; }
-        .banner-title { font-weight: 700; font-size: 12px; text-transform: uppercase; }
-        .banner-msg { margin: 6px 0 0 0; font-size: 15px; font-weight: 600; }
-        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
-        .stat-box { background: white; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0; }
-        .stat-label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin: 0; }
-        .stat-val { font-size: 18px; font-weight: 700; margin: 6px 0 0 0; }
-        .green { color: #059669; } .red { color: #e11d48; } .indigo { color: #4338ca; }
-        .bottom-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; }
-        .bar-group { margin-top: 14px; }
-        .bar-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
-        .bar-bg { background: #e2e8f0; height: 14px; border-radius: 7px; overflow: hidden; }
-        .bar-fill { height: 100%; border-radius: 7px; }
-        .table-wrap { max-height: 250px; overflow-y: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        th { background: #f8fafc; text-align: left; padding: 8px; border-bottom: 1px solid #cbd5e1; position: sticky; top: 0; }
-        td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
-        .badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-        .badge-masuk { background: #d1fae5; color: #065f46; }
-        .badge-keluar { background: #ffe4e6; color: #9f1239; }
-        .empty-state { background: white; padding: 50px 20px; border-radius: 12px; border: 2px dashed #cbd5e1; text-align: center; color: #64748b; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
     </style>
 </head>
-<body>
+<body class="min-h-screen pb-24 md:pb-12">
 
-    <div class="navbar">
-        <h1>FinGuard EWS</h1>
-        <div class="user-nav">
-            <span>Halo, <b>{{ user.nama }}</b> ({{ user.mode_akun }})</span>
-            <a href="/logout" class="btn-logout">Keluar</a>
-        </div>
-    </div>
-
-    <div class="container">
-        <div>
-            <!-- Kartu Input Transaksi -->
-            <div class="card">
-                <h2>Catat Transaksi Baru</h2>
-                <form method="POST" enctype="multipart/form-data">
-                    <label style="color: #4338ca;">Opsi 1: Upload File Mutasi (.CSV)</label>
-                    <input type="file" name="file_csv" accept=".csv">
-
-                    <div class="divider">
-                        <label>Opsi 2: Input Manual</label>
-                        <input type="text" name="ket_manual" placeholder="Keterangan transaksi">
-                        <input type="number" name="saldo_manual" placeholder="Nominal Pemasukan (Rp)">
-                        <input type="number" name="keluar_manual" placeholder="Nominal Pengeluaran (Rp)">
+    <!-- Top Navbar -->
+    <nav class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-2">
+            <!-- Brand Logo Cash Radar -->
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-emerald-400 p-0.5 shadow-sm shrink-0">
+                    <div class="w-full h-full bg-white rounded-full flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9" class="text-blue-200" />
+                            <circle cx="12" cy="12" r="5" class="text-emerald-400" />
+                            <path d="M12 12L18.5 5.5" stroke-linecap="round" class="text-blue-600" />
+                            <text x="9.5" y="15" font-size="8" font-weight="bold" fill="#2563eb" stroke="none">$</text>
+                        </svg>
                     </div>
-
-                    <button type="submit" name="aksi" value="simpan">Simpan & Analisis</button>
-                </form>
+                </div>
+                <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Cash <span class="text-blue-600">Radar</span></span>
             </div>
 
-            <!-- Kartu Pengaturan Aturan Peringatan -->
-            <div class="card">
-                <h2>Pengaturan Peringatan</h2>
-                <form method="POST">
-                    <label>Kategori Akun</label>
-                    <select name="mode_akun">
-                        <option value="Pribadi" {% if user.mode_akun == 'Pribadi' %}selected{% endif %}>Keuangan Pribadi</option>
-                        <option value="Bisnis / UMKM" {% if user.mode_akun == 'Bisnis / UMKM' %}selected{% endif %}>Keuangan Bisnis / UMKM</option>
-                    </select>
+            <!-- Menu Tabs Desktop & Tablet -->
+            <div class="hidden lg:flex items-center bg-slate-100 p-1 rounded-full text-xs font-semibold text-slate-600">
+                <a href="#ringkasan" class="bg-blue-600 text-white px-4 py-1.5 rounded-full shadow-sm">Dashboard</a>
+                <a href="#prediksi" class="px-4 py-1.5 hover:text-slate-900">Prediksi 90 Hari</a>
+                <a href="#grafik" class="px-4 py-1.5 hover:text-slate-900">Arus Kas</a>
+                <a href="#transaksi" class="px-4 py-1.5 hover:text-slate-900">Riwayat</a>
+                <a href="#pengaturan" class="px-4 py-1.5 hover:text-slate-900">Pengaturan</a>
+            </div>
 
-                    <label>Batas Minimal Saldo Aman (Rp)</label>
-                    <input type="number" name="batas_aman" value="{{ user.batas_aman }}" required>
+            <!-- Profil & Logout -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="text-right">
+                    <p class="text-xs font-bold text-slate-800 truncate max-w-[100px] sm:max-w-none">{{ user.nama }}</p>
+                    <p class="text-[10px] sm:text-[11px] text-slate-500">{{ user.mode_akun }}</p>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs shrink-0">
+                    {{ user.nama[0]|upper }}
+                </div>
+                <a href="/logout" class="text-xs font-semibold text-slate-600 hover:text-rose-600 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 transition">
+                    Keluar
+                </a>
+            </div>
+        </div>
+    </nav>
 
-                    <button type="submit" name="aksi" value="update_aturan" class="btn-sec">Perbarui Batas Aman</button>
-                    <button type="submit" name="aksi" value="reset" class="btn-reset" onclick="return confirm('Hapus seluruh riwayat transaksi Anda?')">Hapus Semua Riwayat Saya</button>
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+
+        <!-- Header & Status Badge -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Dashboard Keuangan</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Pantau arus kas, peringatan dini, dan proyeksi saldo 30–90 hari ke depan</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Banner Status Peringatan -->
+                <div class="w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs font-bold shadow-sm
+                    {% if hasil.status == 'AMAN' %} bg-emerald-50 border-emerald-200 text-emerald-800
+                    {% elif hasil.status == 'WASPADA' %} bg-amber-50 border-amber-300 text-amber-800
+                    {% else %} bg-rose-50 border-rose-300 text-rose-800 {% endif %}">
+                    STATUS: {{ hasil.status }} <span class="font-normal block sm:inline opacity-90">— {{ hasil.pesan }}</span>
+                </div>
+
+                <!-- Tombol Upload CSV Cepat -->
+                <form method="POST" enctype="multipart/form-data" id="csvForm" class="w-full sm:w-auto">
+                    <label class="w-full sm:w-auto justify-center cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm inline-flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Upload Mutasi (.CSV)
+                        <input type="file" name="file_csv" accept=".csv" class="hidden" onchange="document.getElementById('csvForm').submit()">
+                    </label>
                 </form>
             </div>
         </div>
 
-        <!-- Panel Beranda / Dashboard Hasil -->
-        <div>
-            {% if hasil %}
-                <div class="banner {{ hasil.status }}">
-                    <div class="banner-title">STATUS: {{ hasil.status }} • MODE {{ user.mode_akun }}</div>
-                    <p class="banner-msg">{{ hasil.pesan }}</p>
+        <!-- 4 Kartu Statistik Utama -->
+        <section id="ringkasan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Kartu 1: Total Pemasukan -->
+            <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white p-5 rounded-2xl shadow-md">
+                <p class="text-xs font-medium text-blue-100">Total Pemasukan</p>
+                <p class="text-xl sm:text-2xl font-extrabold mt-1.5 tracking-tight">Rp{{ "{:,}".format(hasil.masuk) }}</p>
+                <p class="text-[11px] text-blue-100 mt-2">Akumulasi dana masuk tercatat</p>
+            </div>
+
+            <!-- Kartu 2: Total Pengeluaran -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Total Pengeluaran</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-1.5 tracking-tight">Rp{{ "{:,}".format(hasil.keluar) }}</p>
+                <p class="text-[11px] text-slate-400 mt-2">Burn rate: Rp{{ "{:,}".format(hasil.burn_rate) }}/hari</p>
+            </div>
+
+            <!-- Kartu 3: Sisa Saldo Anda -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Sisa Saldo Anda</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 tracking-tight">Rp{{ "{:,}".format(hasil.saldo) }}</p>
+                <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-semibold
+                    {% if hasil.saldo < user.batas_aman %} bg-amber-100 text-amber-800 {% else %} bg-emerald-100 text-emerald-800 {% endif %}">
+                    Batas aman: Rp{{ "{:,}".format(user.batas_aman) }}
+                </span>
+            </div>
+
+            <!-- Kartu 4: Ketahanan Kas -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Ketahanan Kas (Runway)</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1.5 tracking-tight">
+                    {% if hasil.runway_hari >= 999 %} > 365 Hari {% else %} ±{{ hasil.runway_hari }} Hari {% endif %}
+                </p>
+                <p class="text-[11px] text-emerald-600 font-semibold mt-2">Estimasi daya tahan saldo</p>
+            </div>
+        </section>
+
+        <!-- Bagian Prediksi Keuangan 30, 60, 90 Hari ke Depan -->
+        <section id="prediksi" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Radar Prediksi Saldo (30 – 90 Hari ke Depan)</h2>
+                    <p class="text-xs text-slate-500">Proyeksi sisa kas berdasarkan rata-rata pengeluaran Rp{{ "{:,}".format(hasil.burn_rate) }}/hari</p>
+                </div>
+                <span class="text-[11px] font-semibold px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full w-fit">
+                    Cash Burn Rate Forecasting
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Prediksi 30 Hari -->
+                <div class="p-4 rounded-xl border {% if hasil.prediksi_30 <= 0 %} bg-rose-50/70 border-rose-200 {% elif hasil.prediksi_30 < user.batas_aman %} bg-amber-50/70 border-amber-200 {% else %} bg-slate-50 border-slate-200 {% endif %}">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-600">Proyeksi 30 Hari (1 Bln)</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase {% if hasil.prediksi_30 <= 0 %} bg-rose-200 text-rose-800 {% elif hasil.prediksi_30 < user.batas_aman %} bg-amber-200 text-amber-800 {% else %} bg-emerald-200 text-emerald-800 {% endif %}">
+                            {% if hasil.prediksi_30 <= 0 %} Defisit {% elif hasil.prediksi_30 < user.batas_aman %} Waspada {% else %} Aman {% endif %}
+                        </span>
+                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold mt-2 {% if hasil.prediksi_30 <= 0 %} text-rose-600 {% else %} text-slate-900 {% endif %}">
+                        Rp{{ "{:,}".format(hasil.prediksi_30) }}
+                    </p>
                 </div>
 
-                <div class="summary-grid">
-                    <div class="stat-box">
-                        <p class="stat-label">Total Pemasukan</p>
-                        <p class="stat-val green">Rp{{ "{:,}".format(hasil.masuk) }}</p>
+                <!-- Prediksi 60 Hari -->
+                <div class="p-4 rounded-xl border {% if hasil.prediksi_60 <= 0 %} bg-rose-50/70 border-rose-200 {% elif hasil.prediksi_60 < user.batas_aman %} bg-amber-50/70 border-amber-200 {% else %} bg-slate-50 border-slate-200 {% endif %}">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-600">Proyeksi 60 Hari (2 Bln)</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase {% if hasil.prediksi_60 <= 0 %} bg-rose-200 text-rose-800 {% elif hasil.prediksi_60 < user.batas_aman %} bg-amber-200 text-amber-800 {% else %} bg-emerald-200 text-emerald-800 {% endif %}">
+                            {% if hasil.prediksi_60 <= 0 %} Defisit {% elif hasil.prediksi_60 < user.batas_aman %} Waspada {% else %} Aman {% endif %}
+                        </span>
                     </div>
-                    <div class="stat-box">
-                        <p class="stat-label">Total Pengeluaran</p>
-                        <p class="stat-val red">Rp{{ "{:,}".format(hasil.keluar) }}</p>
-                    </div>
-                    <div class="stat-box">
-                        <p class="stat-label">Sisa Saldo Anda</p>
-                        <p class="stat-val indigo">Rp{{ "{:,}".format(hasil.saldo) }}</p>
-                    </div>
+                    <p class="text-lg sm:text-xl font-extrabold mt-2 {% if hasil.prediksi_60 <= 0 %} text-rose-600 {% else %} text-slate-900 {% endif %}">
+                        Rp{{ "{:,}".format(hasil.prediksi_60) }}
+                    </p>
                 </div>
 
-                <div class="bottom-grid">
-                    <div class="card">
-                        <h2>Perbandingan Arus Kas</h2>
-                        {% set max_val = [hasil.masuk, hasil.keluar, 1]|max %}
-                        <div class="bar-group">
-                            <div class="bar-label"><span>Pemasukan</span><span>Rp{{ "{:,}".format(hasil.masuk) }}</span></div>
-                            <div class="bar-bg"><div class="bar-fill" style="width: {{ (hasil.masuk / max_val * 100)|round }}%; background: #10b981;"></div></div>
-                        </div>
-                        <div class="bar-group">
-                            <div class="bar-label"><span>Pengeluaran</span><span>Rp{{ "{:,}".format(hasil.keluar) }}</span></div>
-                            <div class="bar-bg"><div class="bar-fill" style="width: {{ (hasil.keluar / max_val * 100)|round }}%; background: #f43f5e;"></div></div>
-                        </div>
-                        <div class="bar-group">
-                            <div class="bar-label"><span>Sisa Saldo</span><span>Rp{{ "{:,}".format(hasil.saldo if hasil.saldo > 0 else 0) }}</span></div>
-                            <div class="bar-bg"><div class="bar-fill" style="width: {{ ((hasil.saldo if hasil.saldo > 0 else 0) / max_val * 100)|round }}%; background: #4f46e5;"></div></div>
-                        </div>
+                <!-- Prediksi 90 Hari -->
+                <div class="p-4 rounded-xl border {% if hasil.prediksi_90 <= 0 %} bg-rose-50/70 border-rose-200 {% elif hasil.prediksi_90 < user.batas_aman %} bg-amber-50/70 border-amber-200 {% else %} bg-slate-50 border-slate-200 {% endif %}">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-600">Proyeksi 90 Hari (3 Bln)</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase {% if hasil.prediksi_90 <= 0 %} bg-rose-200 text-rose-800 {% elif hasil.prediksi_90 < user.batas_aman %} bg-amber-200 text-amber-800 {% else %} bg-emerald-200 text-emerald-800 {% endif %}">
+                            {% if hasil.prediksi_90 <= 0 %} Defisit {% elif hasil.prediksi_90 < user.batas_aman %} Waspada {% else %} Aman {% endif %}
+                        </span>
                     </div>
+                    <p class="text-lg sm:text-xl font-extrabold mt-2 {% if hasil.prediksi_90 <= 0 %} text-rose-600 {% else %} text-slate-900 {% endif %}">
+                        Rp{{ "{:,}".format(hasil.prediksi_90) }}
+                    </p>
+                </div>
+            </div>
+        </section>
 
-                    <div class="card">
-                        <h2>Riwayat Transaksi ({{ hasil.transaksi|length }})</h2>
-                        <div class="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr><th>Tgl</th><th>Keterangan</th><th>Tipe</th><th style="text-align:right;">Nominal</th></tr>
-                                </thead>
-                                <tbody>
-                                    {% for item in hasil.transaksi %}
-                                    <tr>
-                                        <td>{{ item.tanggal }}</td>
-                                        <td>{{ item.keterangan }}</td>
-                                        <td>{{ item.tipe }}</td>
-                                        <td style="text-align: right;">Rp{{ "{:,.0f}".format(item.nominal) }}</td>
-   </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
+        <!-- Bagian Grafik Tren & Kategori -->
+        <section id="grafik" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Grafik Arus Kas (Pemasukan vs Pengeluaran)</h2>
+                    <div class="flex items-center gap-4 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Pemasukan</span>
+                        <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Pengeluaran</span>
                     </div>
                 </div>
-            {% else %}
-                <div class="empty-state">
-                    <h3>Selamat Datang di Beranda, {{ user.nama }}!</h3>
-                    <p>Belum ada catatan transaksi di akun Anda. Silakan unggah file mutasi (.CSV) atau tambahkan transaksi manual di panel sebelah kiri.</p>
+                <div class="relative h-56 sm:h-64 w-full">
+                    <canvas id="trendChart"></canvas>
                 </div>
-            {% endif %}
-        </div>
+            </div>
+
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Perbandingan & Kategori</h2>
+                <div class="flex items-center justify-between gap-4">
+                    <div class="space-y-3 flex-1">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold"><span>Pemasukan</span><span class="text-blue-600">Rp{{ "{:,}".format(hasil.masuk) }}</span></div>
+                            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1"><div class="bg-blue-600 h-1.5 rounded-full" style="width: 100%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold"><span>Pengeluaran</span><span class="text-rose-600">Rp{{ "{:,}".format(hasil.keluar) }}</span></div>
+                            {% set pct_keluar = ((hasil.keluar / hasil.masuk * 100)|round if hasil.masuk > 0 else 0) %}
+                            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1"><div class="bg-rose-500 h-1.5 rounded-full" style="width: {{ [pct_keluar, 100]|min }}%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold"><span>Sisa Saldo</span><span class="text-emerald-600">Rp{{ "{:,}".format(hasil.saldo) }}</span></div>
+                            {% set pct_saldo = ((hasil.saldo / hasil.masuk * 100)|round if hasil.masuk > 0 and hasil.saldo > 0 else 0) %}
+                            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1"><div class="bg-emerald-500 h-1.5 rounded-full" style="width: {{ [pct_saldo, 100]|min }}%"></div></div>
+                        </div>
+                    </div>
+                    <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-100">Distribusi pengeluaran otomatis berdasarkan kategori transaksi.</p>
+            </div>
+        </section>
+
+        <!-- Bagian Riwayat Transaksi & Form Input Cepat -->
+        <section id="transaksi" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Riwayat Transaksi ({{ hasil.transaksi|length }})</h2>
+                    <form method="POST" onsubmit="return confirm('Hapus semua riwayat transaksi Anda?')">
+                        <button type="submit" name="aksi" value="reset" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition">
+                            Reset Riwayat
+                        </button>
+                    </form>
+                </div>
+
+                <div class="overflow-x-auto max-h-80">
+                    <table class="w-full text-left border-collapse text-xs min-w-[480px]">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-400 font-semibold uppercase text-[11px]">
+                                <th class="py-2.5 px-2">Tgl</th>
+                                <th class="py-2.5 px-2">Keterangan</th>
+                                <th class="py-2.5 px-2">Kategori</th>
+                                <th class="py-2.5 px-2">Tipe</th>
+                                <th class="py-2.5 px-2 text-right">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for item in hasil.transaksi %}
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="py-3 px-2 text-slate-500 whitespace-nowrap">{{ item.tanggal }}</td>
+                                <td class="py-3 px-2 font-semibold text-slate-800">{{ item.keterangan }}</td>
+                                <td class="py-3 px-2 text-slate-500">{{ item.kategori }}</td>
+                                <td class="py-3 px-2 capitalize font-medium text-slate-600">{{ item.tipe }}</td>
+                                <td class="py-3 px-2 text-right font-bold whitespace-nowrap {% if item.tipe == 'masuk' %} text-emerald-600 {% else %} text-rose-600 {% endif %}">
+                                    {% if item.tipe == 'masuk' %}+{% else %}-{% endif %}Rp{{ "{:,}".format(item.nominal) }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400">
+                                    Belum ada transaksi tercatat. Silakan tambah transaksi cepat atau unggah CSV.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Panel Kanan: Catat Transaksi Cepat & Pengaturan -->
+            <div id="pengaturan" class="space-y-6">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Catat Transaksi Cepat</h2>
+                    <form method="POST" class="space-y-3">
+                        <input type="text" name="ket_manual" placeholder="Keterangan transaksi" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input type="number" name="nominal_manual" placeholder="Nominal (Rp)" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            
+                            <select name="tipe_manual" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="keluar">Keluar (-)</option>
+                                <option value="masuk">Masuk (+)</option>
+                            </select>
+                        </div>
+
+                        <select name="kategori_manual" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Konsumsi / Operasional">Kategori: Konsumsi / Operasional</option>
+                            <option value="Utilitas & Tagihan">Kategori: Utilitas & Tagihan</option>
+                            <option value="Gaji / Pendapatan">Kategori: Gaji / Pendapatan</option>
+                            <option value="Tabungan & Darurat">Kategori: Tabungan & Darurat</option>
+                            <option value="Lainnya">Kategori: Lainnya</option>
+                        </select>
+
+                        <button type="submit" name="aksi" value="simpan"
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition">
+                            Simpan Transaksi
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h2 class="text-xs font-bold uppercase text-slate-400 tracking-wider mb-3">Pengaturan Batas Aman</h2>
+                    <form method="POST" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <select name="mode_akun" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                                <option value="Pribadi" {% if user.mode_akun == 'Pribadi' %}selected{% endif %}>Mode Pribadi</option>
+                                <option value="Bisnis / UMKM" {% if user.mode_akun == 'Bisnis / UMKM' %}selected{% endif %}>Mode Bisnis</option>
+                            </select>
+                            <input type="number" name="batas_aman" value="{{ user.batas_aman }}" required
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        <button type="submit" name="aksi" value="update_aturan"
+                            class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-xs transition">
+                            Perbarui Pengaturan
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Navigation Bar Khusus Mobile & Tablet -->
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center text-[10px] font-semibold text-slate-500 z-40 shadow-lg">
+        <a href="#ringkasan" class="flex flex-col items-center text-blue-600">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Ringkasan
+        </a>
+        <a href="#prediksi" class="flex flex-col items-center hover:text-blue-600">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            Prediksi
+        </a>
+        <a href="#grafik" class="flex flex-col items-center hover:text-blue-600">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+            Grafik
+        </a>
+        <a href="#transaksi" class="flex flex-col items-center hover:text-blue-600">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Catat
+        </a>
     </div>
 
+    <script>
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: {{ hasil.labels_grafik | tojson }},
+                datasets: [
+                    {
+                        label: 'Pemasukan',
+                        data: {{ hasil.data_masuk_grafik | tojson }},
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Pengeluaran',
+                        data: {{ hasil.data_keluar_grafik | tojson }},
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        const catCtx = document.getElementById('categoryChart').getContext('2d');
+        new Chart(catCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ hasil.kategori_labels | tojson }},
+                datasets: [{
+                    data: {{ hasil.kategori_values | tojson }},
+                    backgroundColor: ['#2563eb', '#f43f5e', '#10b981', '#8b5cf6', '#f59e0b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    </script>
 </body>
 </html>
+
+
