@@ -1,16 +1,7 @@
-import csv, io, os, sqlite3, smtplib
-from email.message import EmailMessage
-from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, session, flash
-from werkzeug.security import generate_password_hash, check_password_hash
-
+import csv, io, os, sqlite3, smtplib, base64from email.message import EmailMessagefrom datetime import datetimefrom flask import Flask, render_template, request, redirect, url_for, session, flashfrom werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
-app.secret_key = "kunci_rahasia_cashradar_2026"
-DB_NAME = "keuangan.db"
-
-EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")
-SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
-
+app.secret_key = "kunci_rahasia_cashradar_2026"DB_NAME = "keuangan.db"
+EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
 def kirim_email_peringatan(email_tujuan, nama_user, status, sisa_saldo, batas_aman, runway_hari):
     if "emailanda@gmail.com" in EMAIL_PENGIRIM:
         return
@@ -20,32 +11,33 @@ def kirim_email_peringatan(email_tujuan, nama_user, status, sisa_saldo, batas_am
         msg["From"] = EMAIL_PENGIRIM
         msg["To"] = email_tujuan
         msg.set_content(f"Halo {nama_user},\n\nStatus: {status}\nSisa Saldo: Rp{sisa_saldo:,}\nBatas Aman: Rp{batas_aman:,}\nKetahanan Kas: ±{runway_hari} hari ke depan.\n\nSalam,\nTim CashRadar")
-        with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(EMAIL_PENGIRIM, SANDI_APLIKASI)
             smtp.send_message(msg)
     except Exception as e:
         print("Gagal kirim email:", e)
-
 def init_db():
     conn = sqlite3.connect(DB_NAME)
     c = conn.cursor()
-    c.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL, mode_akun TEXT DEFAULT 'Pribadi', batas_aman INTEGER DEFAULT 5000000)")
+    c.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL, mode_akun TEXT DEFAULT 'Pribadi', batas_aman INTEGER DEFAULT 5000000, foto TEXT DEFAULT '')")
     c.execute("CREATE TABLE IF NOT EXISTS transaksi (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, tanggal TEXT, keterangan TEXT, kategori TEXT DEFAULT 'Umum', tipe TEXT, nominal INTEGER, FOREIGN KEY (user_id) REFERENCES users (id))")
-    try:
-        c.execute("ALTER TABLE transaksi ADD COLUMN kategori TEXT DEFAULT 'Umum'")
-    except sqlite3.OperationalError:
-        pass
+    for col_sql in [
+        "ALTER TABLE transaksi ADD COLUMN kategori TEXT DEFAULT 'Umum'",
+        "ALTER TABLE users ADD COLUMN foto TEXT DEFAULT ''"
+    ]:
+        try:
+            c.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
     conn.commit()
     conn.close()
 
 init_db()
 
-@app.route("/")
-def home():
+@app.route("/")def home():
     return redirect(url_for("dashboard" if "user_id" in session else "login"))
 
-@app.route("/register", methods=["GET", "POST"])
-def register():
+@app.route("/register", methods=["GET", "POST"])def register():
     if request.method == "POST":
         nama = request.form.get("nama").strip()
         email = request.form.get("email").strip().lower()
@@ -54,7 +46,7 @@ def register():
         batas_aman = int(request.form.get("batas_aman") or 5000000)
         try:
             conn = sqlite3.connect(DB_NAME)
-            conn.execute("INSERT INTO users (nama, email, password, mode_akun, batas_aman) VALUES (?, ?, ?, ?, ?)", (nama, email, hashed_pw, mode_akun, batas_aman))
+            conn.execute("INSERT INTO users (nama, email, password, mode_akun, batas_aman, foto) VALUES (?, ?, ?, ?, ?, '')", (nama, email, hashed_pw, mode_akun, batas_aman))
             conn.commit()
             conn.close()
             flash("Pendaftaran berhasil! Silakan masuk ke CashRadar.", "success")
@@ -63,8 +55,7 @@ def register():
             flash("Email sudah terdaftar. Gunakan email lain atau silakan login.", "error")
     return render_template("register.html")
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
+@app.route("/login", methods=["GET", "POST"])def login():
     if request.method == "POST":
         email = request.form.get("email").strip().lower()
         password = request.form.get("password")
@@ -79,8 +70,7 @@ def login():
         flash("Email atau password salah!", "error")
     return render_template("login.html")
 
-@app.route("/dashboard", methods=["GET", "POST"])
-def dashboard():
+@app.route("/dashboard", methods=["GET", "POST"])def dashboard():
     if "user_id" not in session:
         return redirect(url_for("login"))
     user_id = session["user_id"]
@@ -91,15 +81,60 @@ def dashboard():
 
     if request.method == "POST":
         aksi = request.form.get("aksi")
+
+        if aksi == "update_profil":
+            nama_baru = request.form.get("nama_baru", "").strip()
+            email_baru = request.form.get("email_baru", "").strip().lower()
+            file_foto = request.files.get("foto_profil")
+            foto_data = user["foto"]
+
+            if file_foto and file_foto.filename != "":
+                raw_bytes = file_foto.read()
+                if len(raw_bytes) <= 2 * 1024 * 1024:
+                    mime = file_foto.mimetype or "image/png"
+                    b64 = base64.b64encode(raw_bytes).decode("utf-8")
+                    foto_data = f"data:{mime};base64,{b64}"
+                else:
+                    flash("Ukuran foto maksimal 2MB.", "error")
+                    conn.close()
+                    return redirect(url_for("dashboard"))
+
+            try:
+                conn.execute("UPDATE users SET nama = ?, email = ?, foto = ? WHERE id = ?", (nama_baru, email_baru, foto_data, user_id))
+                conn.commit()
+                session["user_nama"] = nama_baru
+                flash("Profil berhasil diperbarui!", "success")
+            except sqlite3.IntegrityError:
+                flash("Email tersebut sudah digunakan akun lain.", "error")
+            conn.close()
+            return redirect(url_for("dashboard"))
+
+        if aksi == "update_password":
+            pw_lama = request.form.get("pw_lama", "")
+            pw_baru = request.form.get("pw_baru", "")
+            if not check_password_hash(user["password"], pw_lama):
+                flash("Kata sandi lama tidak sesuai!", "error")
+            elif len(pw_baru) < 6:
+                flash("Kata sandi baru minimal 6 karakter.", "error")
+            else:
+                conn.execute("UPDATE users SET password = ? WHERE id = ?", (generate_password_hash(pw_baru), user_id))
+                conn.commit()
+                flash("Kata sandi berhasil diubah!", "success")
+            conn.close()
+            return redirect(url_for("dashboard"))
+
         if aksi == "update_aturan":
             conn.execute("UPDATE users SET batas_aman = ?, mode_akun = ? WHERE id = ?", (int(request.form.get("batas_aman") or 0), request.form.get("mode_akun"), user_id))
             conn.commit()
             conn.close()
+            flash("Pengaturan peringatan berhasil diperbarui!", "success")
             return redirect(url_for("dashboard"))
+
         if aksi == "reset":
             conn.execute("DELETE FROM transaksi WHERE user_id = ?", (user_id,))
             conn.commit()
             conn.close()
+            flash("Seluruh riwayat transaksi telah dihapus.", "success")
             return redirect(url_for("dashboard"))
 
         file_csv = request.files.get("file_csv")
@@ -168,10 +203,10 @@ def dashboard():
     }
     return render_template("index.html", user=user, hasil=hasil)
 
-@app.route("/logout")
-def logout():
+@app.route("/logout")def logout():
     session.clear()
     return redirect(url_for("login"))
-
 if __name__ == "__main__":
     app.run(debug=True)
+
+
