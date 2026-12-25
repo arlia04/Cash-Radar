@@ -1,20 +1,33 @@
 import csv
 import io
 import os
+import secrets
 import sqlite3
 import smtplib
 import base64
 from email.message import EmailMessage
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
-from werkzeug.middleware.proxy_fix import ProxyFix
+from authlib.integrations.flask_client import OAuth
 
 app = Flask(__name__)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1) 
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = os.environ.get("SECRET_KEY", "kunci_rahasia_cashradar_2026")
 serializer = URLSafeTimedSerializer(app.secret_key)
+
+# Konfigurasi Google OAuth
+oauth = OAuth(app)
+google = oauth.register(
+    name="google",
+    client_id=os.environ.get("GOOGLE_CLIENT_ID"),
+    client_secret=os.environ.get("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"},
+)
+
 DB_NAME = "keuangan.db"
 EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")
 SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
@@ -23,8 +36,7 @@ SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
 def kirim_email_smtp(email_tujuan, subjek, isi_teks):
     """Helper umum untuk mengirim email via Gmail SMTP SSL."""
     if not EMAIL_PENGIRIM or not SANDI_APLIKASI:
-        print("SMTP belum dikonfigurasi (EMAIL_PENGIRIM / SANDI_APLIKASI kosong).")
-        return False
+        return False, "SMTP belum dikonfigurasi (EMAIL_PENGIRIM / SANDI_APLIKASI kosong)."
     try:
         msg = EmailMessage()
         msg["Subject"] = subjek
@@ -34,10 +46,10 @@ def kirim_email_smtp(email_tujuan, subjek, isi_teks):
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
             smtp.login(EMAIL_PENGIRIM, SANDI_APLIKASI)
             smtp.send_message(msg)
-        return True
+        return True, ""
     except Exception as e:
-        print("Gagal kirim email:", e)
-        return False
+        print(f"SMTP ERROR: {repr(e)}", flush=True)
+        return False, str(e)
 
 
 def kirim_email_peringatan(email_tujuan, nama_user, status, sisa_saldo, batas_aman, runway_hari):
@@ -207,6 +219,56 @@ def login():
     return render_template("login.html")
 
 
+@app.route("/auth/google")
+def google_login():
+    if not os.environ.get("GOOGLE_CLIENT_ID") or not os.environ.get("GOOGLE_CLIENT_SECRET"):
+        flash("Login Google belum dikonfigurasi di server.", "error")
+        return redirect(url_for("login"))
+    redirect_uri = url_for("google_callback", _external=True)
+    return google.authorize_redirect(redirect_uri)
+
+
+@app.route("/auth/google/callback")
+def google_callback():
+    try:
+        token = google.authorize_access_token()
+        userinfo = token.get("userinfo") or google.userinfo()
+    except Exception as e:
+        print(f"GOOGLE OAUTH ERROR: {repr(e)}", flush=True)
+        flash("Gagal login dengan Google. Silakan coba lagi.", "error")
+        return redirect(url_for("login"))
+
+    email = (userinfo or {}).get("email", "").strip().lower()
+    nama = (userinfo or {}).get("name") or email.split("@")[0]
+    foto = (userinfo or {}).get("picture") or ""
+
+    if not email:
+        flash("Email tidak ditemukan dari akun Google.", "error")
+        return redirect(url_for("login"))
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+    if not user:
+        random_pw = generate_password_hash(secrets.token_urlsafe(32))
+        cur = conn.execute(
+            "INSERT INTO users (nama, email, password, mode_akun, batas_aman, foto) VALUES (?, ?, ?, 'Pribadi', 5000000, ?)",
+            (nama, email, random_pw, foto)
+        )
+        conn.commit()
+        user_id = cur.lastrowid
+        user_nama = nama
+    else:
+        user_id = user["id"]
+        user_nama = user["nama"]
+
+    conn.close()
+    session["user_id"] = user_id
+    session["user_nama"] = user_nama
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/lupa-password", methods=["GET", "POST"])
 def lupa_password():
     if request.method == "POST":
@@ -219,7 +281,7 @@ def lupa_password():
         if user:
             token = serializer.dumps(user["email"], salt="reset-password-cashradar")
             link_reset = url_for("reset_password", token=token, _external=True)
-            terkirim = kirim_email_smtp(
+            terkirim, err_msg = kirim_email_smtp(
                 user["email"],
                 "Reset Kata Sandi - Cash Radar",
                 (
@@ -230,7 +292,7 @@ def lupa_password():
                 ),
             )
             if not terkirim:
-                flash("SMTP email belum aktif di server. Cek EMAIL_PENGIRIM & SANDI_APLIKASI.", "error")
+                flash(f"Gagal mengirim email reset: {err_msg}", "error")
                 return redirect(url_for("lupa_password"))
 
         flash("Jika email terdaftar, tautan reset kata sandi telah dikirim ke kotak masuk Anda.", "success")
@@ -266,7 +328,6 @@ def reset_password(token):
     return render_template("reset_password.html", token=token)
 
 
-# 1. HALAMAN DASHBOARD (KHUSUS OVERVIEW & PREDIKSI 30-90 HARI)
 @app.route("/dashboard")
 def dashboard():
     if "user_id" not in session:
@@ -276,7 +337,6 @@ def dashboard():
     return render_template("index.html", user=user, hasil=hasil, active_page="dashboard")
 
 
-# 2. HALAMAN CATAT TRANSAKSI (UPLOAD CSV & INPUT MANUAL TERPISAH)
 @app.route("/catat", methods=["GET", "POST"])
 def catat():
     if "user_id" not in session:
@@ -334,7 +394,6 @@ def catat():
     return render_template("catat.html", user=user, active_page="catat")
 
 
-# 3. HALAMAN ARUS KAS (GRAFIK DETAIL & RIWAYAT TRANSAKSI)
 @app.route("/arus-kas", methods=["GET", "POST"])
 def arus_kas():
     if "user_id" not in session:
@@ -360,7 +419,6 @@ def arus_kas():
     return render_template("arus_kas.html", user=user, hasil=hasil, active_page="arus_kas")
 
 
-# 4. HALAMAN LAPORAN (RINGKASAN ANALISIS & EKSPOR CSV)
 @app.route("/laporan")
 def laporan():
     if "user_id" not in session:
@@ -387,7 +445,6 @@ def ekspor_csv():
     )
 
 
-# 5. HALAMAN PENGATURAN PROFIL & BATAS AMAN
 @app.route("/pengaturan", methods=["GET", "POST"])
 def pengaturan():
     if "user_id" not in session:
