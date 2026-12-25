@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Radar - Pengaturan Akun & Peringatan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24 lg:pb-12">
+
+    <!-- Top Navbar -->
+    <nav class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
+            <!-- Brand Logo Cash Radar -->
+            <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-2.5 shrink-0">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-emerald-400 p-0.5 shadow-sm">
+                    <div class="w-full h-full bg-white rounded-full flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9" class="text-blue-200" />
+                            <circle cx="12" cy="12" r="5" class="text-emerald-400" />
+                            <path d="M12 12L18.5 5.5" stroke-linecap="round" class="text-blue-600" />
+                            <text x="9.5" y="15" font-size="8" font-weight="bold" fill="#2563eb" stroke="none">$</text>
+                        </svg>
+                    </div>
+                </div>
+                <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                    Cash <span class="text-blue-600">Radar</span>
+                </span>
+            </a>
+
+            <!-- Menu Tabs Desktop -->
+            <div class="hidden lg:flex items-center bg-slate-100 p-1 rounded-full text-xs font-semibold text-slate-600">
+                <a href="{{ url_for('dashboard') }}"
+                   class="px-4 py-1.5 rounded-full transition {{ 'bg-blue-600 text-white shadow-sm' if active_page == 'dashboard' else 'hover:text-slate-900' }}">
+                    Dashboard
+                </a>
+                <a href="{{ url_for('catat') }}"
+                   class="px-4 py-1.5 rounded-full transition {{ 'bg-blue-600 text-white shadow-sm' if active_page == 'catat' else 'hover:text-slate-900' }}">
+                    Catat Transaksi
+                </a>
+                <a href="{{ url_for('arus_kas') }}"
+                   class="px-4 py-1.5 rounded-full transition {{ 'bg-blue-600 text-white shadow-sm' if active_page == 'arus_kas' else 'hover:text-slate-900' }}">
+                    Arus Kas
+                </a>
+                <a href="{{ url_for('laporan') }}"
+                   class="px-4 py-1.5 rounded-full transition {{ 'bg-blue-600 text-white shadow-sm' if active_page == 'laporan' else 'hover:text-slate-900' }}">
+                    Laporan
+                </a>
+                <a href="{{ url_for('pengaturan') }}"
+                   class="px-4 py-1.5 rounded-full transition {{ 'bg-blue-600 text-white shadow-sm' if active_page == 'pengaturan' else 'hover:text-slate-900' }}">
+                    Pengaturan
+                </a>
+            </div>
+
+            <!-- Profil, Avatar & Logout -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="text-right">
+                    <p class="text-xs font-bold text-slate-800 truncate max-w-[100px] sm:max-w-[160px]">{{ user.nama }}</p>
+                    <p class="text-[10px] sm:text-[11px] text-slate-500">{{ user.mode_akun }}</p>
+                </div>
+                <a href="{{ url_for('pengaturan') }}" title="Pengaturan Profil"
+                   class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden border border-slate-200">
+                    {% if user.foto %}
+                        <img src="{{ user.foto }}" alt="Profil" class="w-full h-full object-cover">
+                    {% else %}
+                        {{ user.nama[0]|upper }}
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('logout') }}"
+                   class="text-xs font-semibold text-slate-600 hover:text-rose-600 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 transition">
+                    Keluar
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+
+        <!-- Notifikasi Flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-2">
+                    {% for category, message in messages %}
+                        <div class="px-4 py-3 rounded-xl text-xs font-semibold border shadow-sm
+                            {% if category == 'success' %} bg-emerald-50 border-emerald-200 text-emerald-800
+                            {% else %} bg-rose-50 border-rose-200 text-rose-800 {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Pengaturan Akun & Sistem Peringatan</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Kelola foto profil, username, alamat email, kata sandi, dan parameter batas aman keuangan Anda</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Kartu 1: Edit Profil -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                <h2 class="text-sm font-bold text-slate-900 mb-4">Profil Pengguna</h2>
+                <form method="POST" action="{{ url_for('pengaturan') }}" enctype="multipart/form-data" class="space-y-3.5">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-lg overflow-hidden border border-slate-200 shrink-0">
+                            {% if user.foto %}
+                                <img src="{{ user.foto }}" alt="Foto Profil" class="w-full h-full object-cover">
+                            {% else %}
+                                {{ user.nama[0]|upper }}
+                            {% endif %}
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Foto Profil (Maks. 2MB)</label>
+                            <input type="file" name="foto_profil" accept="image/*"
+                                class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama / Username</label>
+                        <input type="text" name="nama_baru" value="{{ user.nama }}" required
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Email (Tujuan Notifikasi)</label>
+                        <input type="email" name="email_baru" value="{{ user.email }}" required
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <button type="submit" name="aksi" value="update_profil"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+                        Simpan Profil
+                    </button>
+                </form>
+            </div>
+
+            <!-- Kartu 2: Ganti Kata Sandi -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 mb-4">Keamanan Kata Sandi</h2>
+                    <form method="POST" action="{{ url_for('pengaturan') }}" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi Saat Ini</label>
+                            <input type="password" name="pw_lama" placeholder="Masukkan kata sandi lama" required
+                                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi Baru</label>
+                            <input type="password" name="pw_baru" placeholder="Minimal 6 karakter" required
+                                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <button type="submit" name="aksi" value="update_password"
+                            class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs transition mt-2">
+                            Ganti Kata Sandi
+                        </button>
+                    </form>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-100">Kata sandi Anda disimpan dalam bentuk terenkripsi (password hashing).</p>
+            </div>
+
+            <!-- Kartu 3: Pengaturan Mode & Batas Aman -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 mb-4">Parameter Peringatan Dini</h2>
+                    <form method="POST" action="{{ url_for('pengaturan') }}" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Penggunaan</label>
+                            <select name="mode_akun" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Pribadi" {% if user.mode_akun == 'Pribadi' %}selected{% endif %}>Keuangan Pribadi</option>
+                                <option value="Bisnis / UMKM" {% if user.mode_akun == 'Bisnis / UMKM' %}selected{% endif %}>Keuangan Bisnis / UMKM</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Minimal Saldo Aman (Rp)</label>
+                            <input type="number" name="batas_aman" value="{{ user.batas_aman }}" required
+                                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <button type="submit" name="aksi" value="update_aturan"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-xs transition mt-2">
+                            Perbarui Batas Aman
+                        </button>
+                    </form>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-100">Notifikasi email otomatis dikirim ke <b>{{ user.email }}</b> jika saldo turun di bawah batas aman.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Bar Khusus Mobile & Tablet -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center text-[10px] font-semibold z-40 shadow-lg">
+        <a href="{{ url_for('dashboard') }}" class="flex flex-col items-center {{ 'text-blue-600' if active_page == 'dashboard' else 'text-slate-500 hover:text-blue-600' }}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Dashboard
+        </a>
+        <a href="{{ url_for('catat') }}" class="flex flex-col items-center {{ 'text-blue-600' if active_page == 'catat' else 'text-slate-500 hover:text-blue-600' }}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Catat
+        </a>
+        <a href="{{ url_for('arus_kas') }}" class="flex flex-col items-center {{ 'text-blue-600' if active_page == 'arus_kas' else 'text-slate-500 hover:text-blue-600' }}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            Arus Kas
+        </a>
+        <a href="{{ url_for('laporan') }}" class="flex flex-col items-center {{ 'text-blue-600' if active_page == 'laporan' else 'text-slate-500 hover:text-blue-600' }}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Laporan
+        </a>
+        <a href="{{ url_for('pengaturan') }}" class="flex flex-col items-center {{ 'text-blue-600' if active_page == 'pengaturan' else 'text-slate-500 hover:text-blue-600' }}">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Pengaturan
+        </a>
+    </nav>
+</body>
+</html>
