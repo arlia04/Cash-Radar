@@ -9,9 +9,11 @@ from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
-app.secret_key = "kunci_rahasia_cashradar_2026"
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1) 
+app.secret_key = os.environ.get("SECRET_KEY", "kunci_rahasia_cashradar_2026")
 serializer = URLSafeTimedSerializer(app.secret_key)
 DB_NAME = "keuangan.db"
 EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")
