@@ -1,2 +1,6 @@
-﻿flask
+Flask
 gunicorn
+Werkzeug
+itsdangerous
+Authlib
+requests
