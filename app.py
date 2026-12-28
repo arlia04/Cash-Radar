@@ -1,6 +1,7 @@
 import csv
 import io
 import os
+import re
 import secrets
 import sqlite3
 import smtplib
@@ -28,22 +29,49 @@ google = oauth.register(
     client_kwargs={"scope": "openid email profile"},
 )
 
-DB_NAME = "keuangan.db"
-EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "cash.radar4@gmail.com")
-SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "lwyzvbajyfqpwxqi")
+DB_NAME = os.environ.get("DB_NAME", "keuangan.db")
+
+# Kredensial SMTP WAJIB diatur lewat Environment Variable (Render / lokal)
+# Jangan menuliskan password/App Password langsung di dalam kode yang di-push ke GitHub.
+EMAIL_PENGIRIM = os.environ.get("EMAIL_PENGIRIM", "").strip()
+SANDI_APLIKASI = os.environ.get("SANDI_APLIKASI", "").strip()
+
+
+def normalisasi_tipe(tipe_raw):
+    """Normalisasi nilai kolom tipe CSV/input menjadi 'masuk' atau 'keluar'."""
+    val = (tipe_raw or "").strip().lower()
+    if val in ("masuk", "pemasukan", "in", "kredit", "credit", "cr", "income"):
+        return "masuk"
+    if val in ("keluar", "pengeluaran", "out", "debit", "debet", "db", "expense"):
+        return "keluar"
+    return None
+
+
+def parse_nominal(nominal_raw):
+    """Membersihkan string nominal (misal 'Rp 1.500.000' atau '1,500,000') menjadi integer positif."""
+    if nominal_raw is None:
+        return 0
+    s = str(nominal_raw).strip()
+    if not s:
+        return 0
+    # Ambil hanya digit angka (hapus 'Rp', titik ribuan, koma, spasi, dll.)
+    digits = re.sub(r"[^\d]", "", s)
+    return int(digits) if digits else 0
 
 
 def kirim_email_smtp(email_tujuan, subjek, isi_teks):
     """Helper umum untuk mengirim email via Gmail SMTP SSL."""
     if not EMAIL_PENGIRIM or not SANDI_APLIKASI:
-        return False, "SMTP belum dikonfigurasi (EMAIL_PENGIRIM / SANDI_APLIKASI kosong)."
+        msg_err = "SMTP belum dikonfigurasi (set EMAIL_PENGIRIM dan SANDI_APLIKASI di Environment Variables)."
+        print(f"SMTP WARNING: {msg_err}", flush=True)
+        return False, msg_err
     try:
         msg = EmailMessage()
         msg["Subject"] = subjek
         msg["From"] = EMAIL_PENGIRIM
         msg["To"] = email_tujuan
         msg.set_content(isi_teks)
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
             smtp.login(EMAIL_PENGIRIM, SANDI_APLIKASI)
             smtp.send_message(msg)
         return True, ""
@@ -111,10 +139,38 @@ init_db()
 
 def hitung_ringkasan_keuangan(user, semua_transaksi):
     """Menghitung metrik arus kas, burn rate, runway, dan data grafik."""
-    total_masuk = sum(r["nominal"] for r in semua_transaksi if r["tipe"] == "masuk")
-    total_keluar = sum(r["nominal"] for r in semua_transaksi if r["tipe"] == "keluar")
-    sisa_saldo = total_masuk - total_keluar
     batas_aman = user["batas_aman"]
+
+    # Empty state: belum ada transaksi sama sekali
+    if not semua_transaksi:
+        return {
+            "masuk": 0,
+            "keluar": 0,
+            "saldo": 0,
+            "status": "BELUM ADA DATA",
+            "pesan": "Belum ada data transaksi. Silakan catat transaksi manual atau upload file mutasi (.CSV).",
+            "burn_rate": 0,
+            "runway_hari": 0,
+            "prediksi_30": 0,
+            "prediksi_60": 0,
+            "prediksi_90": 0,
+            "transaksi": [],
+            "labels_grafik": [],
+            "data_masuk_grafik": [],
+            "data_keluar_grafik": [],
+            "kategori_labels": ["Belum Ada Pengeluaran"],
+            "kategori_values": [1],
+            "kategori_dict": {}
+        }
+
+    # Normalisasi defensif saat menghitung (agar data lama di DB tetap terbaca akurat)
+    total_masuk = sum(
+        r["nominal"] for r in semua_transaksi if normalisasi_tipe(r["tipe"]) == "masuk"
+    )
+    total_keluar = sum(
+        r["nominal"] for r in semua_transaksi if normalisasi_tipe(r["tipe"]) == "keluar"
+    )
+    sisa_saldo = total_masuk - total_keluar
 
     tgl_unik = {r["tanggal"] for r in semua_transaksi if r["tanggal"]}
     burn_rate = round(total_keluar / max(len(tgl_unik), 30))
@@ -136,7 +192,7 @@ def hitung_ringkasan_keuangan(user, semua_transaksi):
     urut = list(reversed(semua_transaksi))
     kat_totals = {}
     for r in semua_transaksi:
-        if r["tipe"] == "keluar":
+        if normalisasi_tipe(r["tipe"]) == "keluar":
             k = r["kategori"] or "Umum"
             kat_totals[k] = kat_totals.get(k, 0) + r["nominal"]
 
@@ -153,8 +209,8 @@ def hitung_ringkasan_keuangan(user, semua_transaksi):
         "prediksi_90": p90,
         "transaksi": semua_transaksi,
         "labels_grafik": [r["tanggal"] for r in urut],
-        "data_masuk_grafik": [r["nominal"] if r["tipe"] == "masuk" else 0 for r in urut],
-        "data_keluar_grafik": [r["nominal"] if r["tipe"] == "keluar" else 0 for r in urut],
+        "data_masuk_grafik": [r["nominal"] if normalisasi_tipe(r["tipe"]) == "masuk" else 0 for r in urut],
+        "data_keluar_grafik": [r["nominal"] if normalisasi_tipe(r["tipe"]) == "keluar" else 0 for r in urut],
         "kategori_labels": list(kat_totals.keys()) if kat_totals else ["Belum Ada Pengeluaran"],
         "kategori_values": list(kat_totals.values()) if kat_totals else [1],
         "kategori_dict": kat_totals
@@ -182,11 +238,17 @@ def home():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        nama = request.form.get("nama").strip()
-        email = request.form.get("email").strip().lower()
-        hashed_pw = generate_password_hash(request.form.get("password"))
+        nama = (request.form.get("nama") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
         mode_akun = request.form.get("mode_akun", "Pribadi")
-        batas_aman = int(request.form.get("batas_aman") or 5000000)
+        batas_aman = parse_nominal(request.form.get("batas_aman")) or 5000000
+
+        if not nama or not email or len(password) < 6:
+            flash("Lengkapi nama, email, dan kata sandi (minimal 6 karakter).", "error")
+            return render_template("register.html")
+
+        hashed_pw = generate_password_hash(password)
         try:
             conn = sqlite3.connect(DB_NAME)
             conn.execute(
@@ -205,8 +267,8 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        email = request.form.get("email").strip().lower()
-        password = request.form.get("password")
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
         conn = sqlite3.connect(DB_NAME)
         conn.row_factory = sqlite3.Row
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
@@ -272,7 +334,7 @@ def google_callback():
 @app.route("/lupa-password", methods=["GET", "POST"])
 def lupa_password():
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        email = (request.form.get("email") or "").strip().lower()
         conn = sqlite3.connect(DB_NAME)
         conn.row_factory = sqlite3.Row
         user = conn.execute("SELECT id, nama, email FROM users WHERE email = ?", (email,)).fetchone()
@@ -294,6 +356,9 @@ def lupa_password():
             if not terkirim:
                 flash(f"Gagal mengirim email reset: {err_msg}", "error")
                 return redirect(url_for("lupa_password"))
+        else:
+            # Catat di server log untuk memudahkan debugging tanpa membocorkan status email ke publik
+            print(f"RESET PASSWORD INFO: Email tidak ditemukan di DB -> {email}", flush=True)
 
         flash("Jika email terdaftar, tautan reset kata sandi telah dikirim ke kotak masuk Anda.", "success")
         return redirect(url_for("login"))
@@ -349,36 +414,95 @@ def catat():
         tgl_sekarang = datetime.now().strftime("%Y-%m-%d")
         berhasil_simpan = False
 
-        if file_csv and file_csv.filename != "":
-            stream = io.StringIO(file_csv.stream.read().decode("UTF8"), newline=None)
-            for baris in csv.DictReader(stream):
-                nom = int(baris["nominal"])
-                tipe = baris["tipe"].strip().lower()
-                ket = baris.get("keterangan", "Transaksi CSV")
-                kat = baris.get("kategori", "Operasional" if tipe == "keluar" else "Pendapatan")
-                tgl = baris.get("tanggal", tgl_sekarang)
-                conn.execute(
-                    "INSERT INTO transaksi (user_id, tanggal, keterangan, kategori, tipe, nominal) VALUES (?, ?, ?, ?, ?, ?)",
-                    (user_id, tgl, ket, kat, tipe, nom)
-                )
-            berhasil_simpan = True
-            flash("File mutasi CSV berhasil diimpor!", "success")
-        else:
-            nom_manual = int(request.form.get("nominal_manual") or 0)
-            if nom_manual > 0:
-                tipe_m = request.form.get("tipe_manual", "keluar")
-                ket_m = request.form.get("ket_manual", "").strip() or f"Transaksi {tipe_m.title()}"
-                kat_m = request.form.get("kategori_manual", "Umum")
-                tgl_m = request.form.get("tanggal_manual") or tgl_sekarang
-                conn.execute(
-                    "INSERT INTO transaksi (user_id, tanggal, keterangan, kategori, tipe, nominal) VALUES (?, ?, ?, ?, ?, ?)",
-                    (user_id, tgl_m, ket_m, kat_m, tipe_m, nom_manual)
-                )
-                berhasil_simpan = True
-                flash("Transaksi baru berhasil dicatat!", "success")
+        try:
+            if file_csv and file_csv.filename != "":
+                raw = file_csv.stream.read()
+                try:
+                    teks = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    teks = raw.decode("latin-1")
 
-        conn.commit()
-        conn.close()
+                stream = io.StringIO(teks, newline=None)
+                reader = csv.DictReader(stream)
+
+                jumlah_masuk = 0
+                jumlah_duplikat = 0
+                jumlah_dilewati = 0
+
+                for baris_raw in reader:
+                    # Normalisasi key header CSV agar tidak sensitif spasi/huruf besar
+                    baris = {
+                        (k or "").strip().lower(): (v or "").strip()
+                        for k, v in baris_raw.items()
+                        if k is not None
+                    }
+                    tipe = normalisasi_tipe(baris.get("tipe") or baris.get("jenis"))
+                    nom = parse_nominal(baris.get("nominal"))
+                    if not tipe or nom <= 0:
+                        jumlah_dilewati += 1
+                        continue
+
+                    ket = baris.get("keterangan") or "Transaksi CSV"
+                    kat = baris.get("kategori") or ("Operasional" if tipe == "keluar" else "Pendapatan")
+                    tgl = baris.get("tanggal") or tgl_sekarang
+
+                    # Cegah duplikasi baris identik pada user yang sama
+                    duplikat = conn.execute(
+                        """
+                        SELECT 1 FROM transaksi
+                        WHERE user_id = ? AND tanggal = ? AND keterangan = ? AND tipe = ? AND nominal = ?
+                        LIMIT 1
+                        """,
+                        (user_id, tgl, ket, tipe, nom)
+                    ).fetchone()
+
+                    if duplikat:
+                        jumlah_duplikat += 1
+                        continue
+
+                    conn.execute(
+                        "INSERT INTO transaksi (user_id, tanggal, keterangan, kategori, tipe, nominal) VALUES (?, ?, ?, ?, ?, ?)",
+                        (user_id, tgl, ket, kat, tipe, nom)
+                    )
+                    jumlah_masuk += 1
+
+                if jumlah_masuk > 0:
+                    berhasil_simpan = True
+                    pesan_info = f"{jumlah_masuk} transaksi CSV berhasil diimpor."
+                    if jumlah_duplikat:
+                        pesan_info += f" ({jumlah_duplikat} duplikat dilewati)."
+                    if jumlah_dilewati:
+                        pesan_info += f" ({jumlah_dilewati} baris tidak valid dilewati)."
+                    flash(pesan_info, "success")
+                else:
+                    flash(
+                        f"Tidak ada transaksi baru yang ditambahkan ({jumlah_duplikat} duplikat, {jumlah_dilewati} baris tidak valid). "
+                        "Pastikan header CSV: tanggal, keterangan, kategori, tipe, nominal.",
+                        "error"
+                    )
+            else:
+                nom_manual = parse_nominal(request.form.get("nominal_manual"))
+                if nom_manual > 0:
+                    tipe_m = normalisasi_tipe(request.form.get("tipe_manual")) or "keluar"
+                    ket_m = (request.form.get("ket_manual") or "").strip() or f"Transaksi {tipe_m.title()}"
+                    kat_m = (request.form.get("kategori_manual") or "Umum").strip()
+                    tgl_m = (request.form.get("tanggal_manual") or "").strip() or tgl_sekarang
+                    conn.execute(
+                        "INSERT INTO transaksi (user_id, tanggal, keterangan, kategori, tipe, nominal) VALUES (?, ?, ?, ?, ?, ?)",
+                        (user_id, tgl_m, ket_m, kat_m, tipe_m, nom_manual)
+                    )
+                    berhasil_simpan = True
+                    flash("Transaksi baru berhasil dicatat!", "success")
+                else:
+                    flash("Nominal transaksi harus lebih dari 0.", "error")
+
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
+            print(f"CATAT/CSV ERROR: {repr(e)}", flush=True)
+            flash(f"Terjadi kesalahan saat memproses data: {e}", "error")
+        finally:
+            conn.close()
 
         if berhasil_simpan:
             user, transaksi = ambil_data_user(user_id)
@@ -435,7 +559,7 @@ def ekspor_csv():
     user, transaksi = ambil_data_user(session["user_id"])
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Tanggal", "Keterangan", "Kategori", "Tipe", "Nominal"])
+    writer.writerow(["tanggal", "keterangan", "kategori", "tipe", "nominal"])
     for r in transaksi:
         writer.writerow([r["tanggal"], r["keterangan"], r["kategori"], r["tipe"], r["nominal"]])
     return Response(
@@ -457,8 +581,8 @@ def pengaturan():
         conn = sqlite3.connect(DB_NAME)
 
         if aksi == "update_profil":
-            nama_baru = request.form.get("nama_baru", "").strip()
-            email_baru = request.form.get("email_baru", "").strip().lower()
+            nama_baru = (request.form.get("nama_baru") or "").strip()
+            email_baru = (request.form.get("email_baru") or "").strip().lower()
             file_foto = request.files.get("foto_profil")
             foto_data = user["foto"]
 
@@ -502,7 +626,7 @@ def pengaturan():
         elif aksi == "update_aturan":
             conn.execute(
                 "UPDATE users SET batas_aman = ?, mode_akun = ? WHERE id = ?",
-                (int(request.form.get("batas_aman") or 0), request.form.get("mode_akun"), user_id)
+                (parse_nominal(request.form.get("batas_aman")), request.form.get("mode_akun"), user_id)
             )
             conn.commit()
             flash("Parameter peringatan berhasil diperbarui!", "success")
