@@ -107,6 +107,8 @@ def kirim_email_smtp(email_tujuan, subjek, isi_teks):
 
     if not EMAIL_PENGIRIM or not SANDI_APLIKASI:
         return False, "Layanan email belum dikonfigurasi (atur BREVO_API_KEY atau RESEND_API_KEY di Render)."
+
+    try:
         msg = EmailMessage()
         msg["Subject"] = subjek
         msg["From"] = EMAIL_PENGIRIM
